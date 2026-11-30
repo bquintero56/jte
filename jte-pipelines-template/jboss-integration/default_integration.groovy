@@ -25,6 +25,9 @@ timeout(time: execution.time, unit: execution.units) {
     node(jenkins_agent_label) {
         withFolderProperties {
             try {
+                // Rama que ejecutó el build (feature, fix, bugfix...): se ve junto al número del build en el historial
+                currentBuild.description = "Rama: ${params.BRANCH ?: env.BRANCH ?: '-'}"
+
                 gitlab_stage('GitLab: checkout') {
                     checkout_code('')
                 }
