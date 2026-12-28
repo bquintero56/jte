@@ -1,6 +1,6 @@
 // CI de componentes JBoss — job 'uat': rama uat → ambiente de UAT
 // Flujo: checkout (GitLab) → build Maven → carpeta temporal en el servidor → copia del artefacto
-// → dispara el job de CD (despliegue) → borra la carpeta temporal.
+// → dispara el job de CD (despliegue) → sube el artefacto a Nexus (para producción) → borra la carpeta temporal.
 // Cada etapa (gitlab_stage) informa su estado en GitLab junto al commit (conexión GitLab en properties).
 // Los 5 templates (default, dev, qa, uat, main) son casi iguales: cada uno agrega o quita etapas según el ambiente.
 // Se van agregando las etapas a medida que se prueban.
@@ -63,6 +63,11 @@ timeout(time: execution.time, unit: execution.units) {
 
                 gitlab_stage('JBoss: trigger deploy job') {
                     trigger_jboss_deploy_job(uat.deployment_project, jboss_pipeline_parameters, wait_job_execution)
+                }
+
+                // Después del despliegue: en Nexus solo queda el artefacto que sí se desplegó en UAT (el que irá a producción)
+                gitlab_stage('Nexus: publish artifact') {
+                    publish_artifact_to_nexus()
                 }
             }
             catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {

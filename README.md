@@ -29,6 +29,7 @@ jobs de despliegue, orquestador y validador de MR) las heredan. Una subcarpeta p
 | `F_PIPELINE_MAVEN_TOOL_VERSION` | nombre de Maven en *Manage Jenkins → Tools* | steps de `maven` y `scan_code_quality` |
 | `JBOSS_SSH_USER` | usuario SSH de los servidores JBoss | `jboss_ci` y `jboss_cd_*` |
 | `JBOSS_TEMP_PATH` | `/opt` (ruta absoluta, sin `/` final) | `jboss_ci` (carpeta temporal) y `jboss_cd_*` (de dónde despliega) |
+| `NEXUS_URL` | `https://nexus.empresa.com` (sin `/` final) | `publish_artifact_to_nexus` (uat) |
 
 Lista para copiar:
 
@@ -39,6 +40,7 @@ F_PIPELINE_JDK_TOOL_VERSION
 F_PIPELINE_MAVEN_TOOL_VERSION
 JBOSS_SSH_USER
 JBOSS_TEMP_PATH
+NEXUS_URL
 ```
 
 ### 2. Credenciales
@@ -51,6 +53,7 @@ En **Manage Jenkins → Credentials**.
 | `gitlab-webhook-token` | Username with password | usuario cualquiera + **password = Secret token** de los webhooks | Webhooks del orquestador y del validador de MR |
 | `gitlab-api-close-merge-request` | Secret text | token de GitLab con scope **`api`** (usuario con rol Maintainer) | Comentar y cerrar MR inválidos |
 | `jboss-cli` | Username with password | usuario y clave de administración de JBoss | `jboss-cli` (info, undeploy, deploy) |
+| `nexus-credentials` | Username with password | usuario y clave de Nexus con permiso de escritura en el repositorio RAW | Subir el artefacto de uat a Nexus |
 | la de la conexión de GitLab (ver punto 3) | GitLab API token | token de GitLab con scope **`api`** | Estado por etapa en GitLab |
 
 Lista para copiar:
@@ -60,6 +63,7 @@ gitlab-checkout
 gitlab-webhook-token
 gitlab-api-close-merge-request
 jboss-cli
+nexus-credentials
 ```
 
 > El token de `gitlab-api-close-merge-request` puede ser el mismo de la conexión de GitLab, pero guardado como **Secret text**:
@@ -151,3 +155,19 @@ sobrescribe. Si un paso falla, no hace los siguientes. `CONFIG_PATH_TEMPLATE` es
 2. Ejecutar con el nombre del micro: `python3 webhooks/create_micro_setup.py micro1 --dry-run` y luego sin `--dry-run`.
 3. Tokens (GitLab, Secret token de los webhooks, usuario y API token de Jenkins) en los campos del script, en variables de entorno con
    el mismo nombre, o se piden al ejecutar.
+
+### Crear las ramas de ambiente de un componente con script
+
+`webhooks/create_component_branches.py` (Python 3, solo librería estándar) crea en el repo `<GROUP>/<componente>` de GitLab las ramas
+`main`, `uat`, `qa` y `dev` que **no existan** (las que ya existen no se tocan):
+
+| Rama nueva | Sale de |
+|---|---|
+| `main` | `master` (si `main` no existe) |
+| `uat`, `qa` | `main`, o `master` si no hay `main` |
+| `dev` | `develop` si existe; si no, `main` / `master` |
+
+Si el repo no tiene ni `main` ni `master`, no crea nada.
+
+1. Editar la configuración del script: `GITLAB_URL` (con la subruta), `GROUP` (ej. `pais/appcode`), `GITLAB_API_TOKEN`, `PROXY_URL`.
+2. Ejecutar con el nombre del componente: `python3 webhooks/create_component_branches.py micro1 --dry-run` y luego sin `--dry-run`.
