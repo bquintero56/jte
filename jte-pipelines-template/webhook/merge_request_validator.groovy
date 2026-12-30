@@ -1,7 +1,8 @@
 // Validador de Merge Requests de GitLab (job aparte del orquestador de pushes).
 // Se dispara con cada MR abierto o actualizado de cualquier repo del grupo y valida la promoción de ramas:
 //   rama de trabajo → dev → qa → uat → main (sin excepciones). Si el MR NO es válido lo COMENTA y lo CIERRA (API de GitLab).
-//   No lanza ningún otro job. No usa estados de commit (no bloquean: se pisan con el pipeline de la rama).
+//   MR válido uat → main: lanza el job uat del micro en modo MR (paquete de producción en Nexus; título change<números>).
+//   No usa estados de commit (no bloquean: se pisan con el pipeline de la rama).
 // URL del webhook en GitLab (solo "Merge request events"): la que muestra el trigger de este job → https://<jenkins>/project/<ruta-del-job>
 
 timeout(time: execution.time, unit: execution.units) {
@@ -40,6 +41,11 @@ timeout(time: execution.time, unit: execution.units) {
                     def repo   = partes.size() >= 2 ? "${partes[partes.size() - 2]}/${partes[partes.size() - 1]}" : '?'
                     currentBuild.description = "MR ${repo}: ${env.gitlabSourceBranch} → ${env.gitlabTargetBranch}"
                     validate_merge_request(env.gitlabSourceBranch, env.gitlabTargetBranch)
+
+                    // MR válido uat → main: paquete de producción (título change<números>) con el job uat del micro
+                    if (env.gitlabSourceBranch == 'uat' && env.gitlabTargetBranch == 'main') {
+                        trigger_production_package()
+                    }
                 }
             }
             catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {

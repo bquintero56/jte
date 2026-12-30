@@ -199,6 +199,10 @@ Un template por job/rama en `jte-pipelines-template/jboss-integration/`: `defaul
 `dev_`, `qa_`, `uat_`, `main_integration`. Flujo: checkout → build Maven → carpeta temporal en el servidor → copia del artefacto →
 dispara el job de CD (`jboss-deployment`, por crear) y lo espera → borra la carpeta temporal. Se agregan las etapas una por una y el
 usuario prueba cada una antes de pasar a la siguiente (probado: checkout en default, dev, qa y uat; build Maven; carpeta temporal, copia, disparo del CD y borrado en el finally).
+Paquete de producción: el MR uat → main (validador, título `change<números>`) lanza el job uat con `CHANGE` → modo MR: compila y sube a Nexus
+(librería `nexus`: `nexus_package_path`, `check_production_package`, `publish_artifact_to_nexus(change, commit)`; RAW, `<pais>/<appcode>/<micro>/prod/<change>/` +
+`commit.txt`; si ya existe no recompila; commits nuevos después → `comment_merge_request` de la librería `gitlab`). Push a uat = modo push (despliega, sin Nexus).
+El job main (a demanda, pendiente) solo instalará desde la URL de Nexus.
 Pendiente: volver a poner compile, unit test y checkstyle en `dev_integration` (recortado para pruebas).
 Configs separadas: `jboss-micro/` (CI, una carpeta por micro) y `jboss-server/` (CD, una config por servidor JBoss).
 Configs por micro: archivos sueltos `jte-pipeline-configurations-automations/jboss-micro/<micro>/<rama>-integration-config.groovy`

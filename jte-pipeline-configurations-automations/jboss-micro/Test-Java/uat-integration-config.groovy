@@ -43,11 +43,11 @@ libraries {
         component_name              = 'Test-Java'
         artifact_workspace_location = 'target'                // carpeta del artefacto en el workspace
     }
-    // Sube el artefacto a Nexus (repositorio RAW). URL: propiedad de carpeta NEXUS_URL. Credencial: 'nexus-credentials'.
+    // Paquete de producción en Nexus (modo MR del job uat). URL: propiedad de carpeta NEXUS_URL. Credencial: 'nexus-credentials'.
     nexus {
         repository = 'jenkins'                                // AJUSTAR: nombre del repositorio RAW hosted en Nexus
         // credentials_id        = 'nexus-credentials'        // opcional: otra credencial Username with password
-        // path_template         = '{appcode}/{pais}/{component}/{environment}/{commit}'   // opcional: es el default
+        // path_template         = '{pais}/{appcode}/{component}/prod/{change}'   // opcional: es el default
         // skip_ssl_verification = true                       // opcional: si Nexus tiene certificado no confiable
     }
 }

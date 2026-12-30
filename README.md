@@ -171,3 +171,24 @@ Si el repo no tiene ni `main` ni `master`, no crea nada.
 
 1. Editar la configuración del script: `GITLAB_URL` (con la subruta), `GROUP` (ej. `pais/appcode`), `GITLAB_API_TOKEN`, `PROXY_URL`.
 2. Ejecutar con el nombre del componente: `python3 webhooks/create_component_branches.py micro1 --dry-run` y luego sin `--dry-run`.
+
+---
+
+## Paquete de producción (MR uat → main)
+
+Producción no compila: instala el paquete que se genera cuando se abre el Merge Request `uat → main`.
+
+1. El MR `uat → main` llega al **validador de MR**. Si la promoción es válida, revisa el **título**: debe empezar con `change` + números
+   (`change324234`, también `CHANGE324234 ...`). Si no, **comenta** el MR (no lo cierra) y no genera paquete.
+2. Con título válido lanza el job `<pais>/<appcode>/<micro>/uat` con `CHANGE=change324234` (en minúsculas) → **modo MR**:
+   checkout → ¿ya existe el paquete en Nexus? → si no: compile → unit test → checkstyle → build → sube a
+   `<NEXUS_URL>/repository/<repo>/<pais>/<appcode>/<micro>/prod/<change>/<archivo>` + `commit.txt`. No despliega en UAT.
+3. Si el paquete ya existe (MR actualizado o relanzado) no se vuelve a compilar. Si el MR recibió commits nuevos después de generarlo,
+   el job **comenta el MR** avisando que el paquete no los incluye (y queda UNSTABLE).
+4. Un push a `uat` (orquestador) sigue en **modo push**: compila y despliega en UAT, sin tocar Nexus.
+
+Nexus: repositorio **raw (hosted)**, *Deployment policy* = **Disable redeploy**, *Strict Content Type Validation* desmarcado; el usuario
+de `nexus-credentials` necesita leer y escribir en él.
+
+> El job `uat` declara sus parámetros (`CHANGE`, `MR_IID`...) en la primera ejecución con el template nuevo: lanzarlo una vez a mano
+> antes del primer MR, si no Jenkins descarta los parámetros que manda el validador.
